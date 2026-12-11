@@ -37,6 +37,13 @@ describe('Stream.fromSSEResponse', () => {
     await expect(collect(stream)).resolves.toEqual([{ id: 1 }, { id: 2 }]);
   });
 
+  test('skips blocks without a data field instead of failing the stream', async () => {
+    const response = responseForSSE('event: a\ndata: {"id":1}\n\nevent: b\n\nevent: c\ndata: {"id":2}\n\n');
+    const stream = Stream.fromSSEResponse<{ id: number }>(response, new AbortController());
+
+    await expect(collect(stream)).resolves.toEqual([{ id: 1 }, { id: 2 }]);
+  });
+
   test.each(['before', 'registration', 'buffered'])('hides data after %s abort', async (stage) => {
     const cancel = vi.fn();
     const body = new ReadableStream<Uint8Array>({
@@ -771,6 +778,16 @@ describe('_iterSSEMessages', () => {
         data: 'first\nsecond',
         raw: [': keepalive', 'event: update', 'data: first', 'data: second'],
       },
+    ]);
+  });
+
+  test('skips blocks without data and does not leak their event name', async () => {
+    const response = responseForSSE(
+      'event: kept\ndata: {"id":1}\n\nevent: dropped\n\nevent: empty\ndata:\n\nevent: dropped-at-eof',
+    );
+
+    await expect(collect(_iterSSEMessages(response, new AbortController()))).resolves.toEqual([
+      { event: 'kept', data: '{"id":1}', raw: ['event: kept', 'data: {"id":1}'] },
     ]);
   });
 

@@ -41,7 +41,7 @@ describe('streaming decoding', () => {
     expect(event.done).toBeTruthy();
   });
 
-  test('event without data', async () => {
+  test('drops an event block without data', async () => {
     async function* body(): AsyncGenerator<Buffer> {
       yield Buffer.from('event: foo\n');
       yield Buffer.from('\n');
@@ -51,16 +51,11 @@ describe('streaming decoding', () => {
       Symbol.asyncIterator
     ]();
 
-    let event = await stream.next();
-    assert.ok(event.value);
-    expect(event.value.event).toEqual('foo');
-    expect(event.value.data).toEqual('');
-
-    event = await stream.next();
+    const event = await stream.next();
     expect(event.done).toBeTruthy();
   });
 
-  test('multiple events', async () => {
+  test('drops multiple event blocks without data', async () => {
     async function* body(): AsyncGenerator<Buffer> {
       yield Buffer.from('event: foo\n');
       yield Buffer.from('\n');
@@ -72,17 +67,7 @@ describe('streaming decoding', () => {
       Symbol.asyncIterator
     ]();
 
-    let event = await stream.next();
-    assert.ok(event.value);
-    expect(event.value.event).toEqual('foo');
-    expect(event.value.data).toEqual('');
-
-    event = await stream.next();
-    assert.ok(event.value);
-    expect(event.value.event).toEqual('ping');
-    expect(event.value.data).toEqual('');
-
-    event = await stream.next();
+    const event = await stream.next();
     expect(event.done).toBeTruthy();
   });
 

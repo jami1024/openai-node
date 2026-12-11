@@ -685,14 +685,22 @@ class SSEDecoder {
     }
 
     if (!line) {
-      // empty line and we didn't previously encounter any messages
-      if (!this.event && !this.data.length) {
+      const data = this.data.join('\n');
+
+      // A block with an empty data buffer does not dispatch an event, even when
+      // it carries an event name (HTML SSE dispatch algorithm). Drop its name so
+      // it cannot attach to the next block.
+      if (data === '') {
+        this.event = null;
+        this.data = [];
+        this.chunks = [];
+
         return null;
       }
 
       const sse: ServerSentEvent = {
         event: this.event,
-        data: this.data.join('\n'),
+        data,
         raw: this.chunks,
       };
 
